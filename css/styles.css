@@ -664,6 +664,7 @@ h1, h2, h3 { transition: color 120ms ease; }
 }
 
 .story-body p { margin: 0 0 1.05rem; }
+.story-body p.debate-intro { font-weight: 700; }
 
 .story blockquote {
   margin: 1.5rem 0;

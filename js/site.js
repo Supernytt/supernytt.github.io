@@ -250,7 +250,11 @@ function renderStory(item, items) {
 
   const body = document.createElement("div");
   body.className = "story-body";
-  item.summary.split(/\n\s*\n/).map((part) => part.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).forEach((part) => body.append(el("p", null, part)));
+  const parts = item.summary.split(/\n\s*\n/).map((part) => part.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+  parts.forEach((part, index) => {
+    const cls = index === 0 && item.section === "Debatt" && parts.length > 1 ? "debate-intro" : null;
+    body.append(el("p", cls, part));
+  });
   if (item.example && !item.summary.startsWith("Exempel.")) {
     body.append(el("p", null, "Exempel. Påhittad text, inte en verifierad nyhet."));
   }
