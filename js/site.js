@@ -770,8 +770,6 @@ function renderEvent(event) {
   if (event.url) {
     const link = el("a", "event-link", "Läs mer");
     link.href = event.url;
-    link.target = "_blank";
-    link.rel = "noopener";
     body.append(el("p", "event-meta", null));
     body.lastChild.append(link);
   }
@@ -828,9 +826,179 @@ function setupProgram() {
   });
 }
 
+/* Aktuellt väder i Grimeton från MET Norway (api.met.no). Visas bara på breda skärmar. */
+const WEATHER_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=57.1239&lon=12.3986";
+const WEATHER_YR_URL = "https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/2-2710724/Sverige/Hallands%20l%C3%A4n/Varberg%20Municipality/Grimeton";
+const WEATHER_CACHE_KEY = "supernytt-vader-grimeton";
+const WEATHER_MAX_AGE = 30 * 60 * 1000;
+const WEATHER_SYMBOLS = {
+  clearsky: "Klart",
+  fair: "Lätt molnighet",
+  partlycloudy: "Halvklart",
+  cloudy: "Mulet",
+  fog: "Dimma",
+  lightrain: "Lätt regn",
+  rain: "Regn",
+  heavyrain: "Kraftigt regn",
+  lightrainshowers: "Lätta regnskurar",
+  rainshowers: "Regnskurar",
+  heavyrainshowers: "Kraftiga regnskurar",
+  lightrainandthunder: "Lätt regn och åska",
+  rainandthunder: "Regn och åska",
+  heavyrainandthunder: "Kraftigt regn och åska",
+  lightrainshowersandthunder: "Lätta regnskurar och åska",
+  rainshowersandthunder: "Regnskurar och åska",
+  heavyrainshowersandthunder: "Kraftiga regnskurar och åska",
+  lightsleet: "Lätt snöblandat regn",
+  sleet: "Snöblandat regn",
+  heavysleet: "Kraftigt snöblandat regn",
+  lightsleetshowers: "Lätta skurar av snöblandat regn",
+  sleetshowers: "Skurar av snöblandat regn",
+  heavysleetshowers: "Kraftiga skurar av snöblandat regn",
+  lightsleetandthunder: "Lätt snöblandat regn och åska",
+  sleetandthunder: "Snöblandat regn och åska",
+  heavysleetandthunder: "Kraftigt snöblandat regn och åska",
+  lightsleetshowersandthunder: "Lätta skurar av snöblandat regn och åska",
+  sleetshowersandthunder: "Skurar av snöblandat regn och åska",
+  heavysleetshowersandthunder: "Kraftiga skurar av snöblandat regn och åska",
+  lightsnow: "Lätt snöfall",
+  snow: "Snö",
+  heavysnow: "Kraftigt snöfall",
+  lightsnowshowers: "Lätta snöbyar",
+  snowshowers: "Snöbyar",
+  heavysnowshowers: "Kraftiga snöbyar",
+  lightsnowandthunder: "Lätt snöfall och åska",
+  snowandthunder: "Snö och åska",
+  heavysnowandthunder: "Kraftigt snöfall och åska",
+  lightsnowshowersandthunder: "Lätta snöbyar och åska",
+  snowshowersandthunder: "Snöbyar och åska",
+  heavysnowshowersandthunder: "Kraftiga snöbyar och åska",
+};
+
+function readWeatherCache() {
+  try {
+    const raw = window.localStorage.getItem(WEATHER_CACHE_KEY);
+    if (!raw) return null;
+    const cached = JSON.parse(raw);
+    if (!cached || typeof cached.savedAt !== "number" || !cached.data) return null;
+    const age = Date.now() - cached.savedAt;
+    if (age < 0 || age > WEATHER_MAX_AGE) return null;
+    return cached.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeWeatherCache(data) {
+  try {
+    window.localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+  } catch {
+    /* Lagringen kan vara avstängd; vädret visas ändå. */
+  }
+}
+
+async function loadWeatherData() {
+  const cached = readWeatherCache();
+  if (cached) return cached;
+  const response = await fetch(WEATHER_URL);
+  if (!response.ok) throw new Error(String(response.status));
+  const data = await response.json();
+  writeWeatherCache(data);
+  return data;
+}
+
+function weatherSymbolText(code) {
+  if (typeof code !== "string") return null;
+  const base = code.replace(/_(day|night|polartwilight)$/, "");
+  return Object.prototype.hasOwnProperty.call(WEATHER_SYMBOLS, base) ? WEATHER_SYMBOLS[base] : null;
+}
+
+function currentWeather(data, now) {
+  const series = data && data.properties && Array.isArray(data.properties.timeseries)
+    ? data.properties.timeseries
+    : [];
+  const hourStart = Math.floor(now / 3600000) * 3600000;
+  let entry = null;
+  let entryTime = NaN;
+  series.forEach((item) => {
+    const time = Date.parse(item && item.time);
+    if (!Number.isFinite(time) || time > now) return;
+    if (!entry || time > entryTime) {
+      entry = item;
+      entryTime = time;
+    }
+  });
+  /* Prognosen måste gälla den innevarande timmen, annars är den inaktuell. */
+  if (!entry || entryTime < hourStart) return null;
+  const details = entry.data && entry.data.instant && entry.data.instant.details;
+  const temp = details ? details.air_temperature : undefined;
+  if (typeof temp !== "number" || !Number.isFinite(temp)) return null;
+  const next = entry.data.next_1_hours || entry.data.next_6_hours || entry.data.next_12_hours;
+  const text = weatherSymbolText(next && next.summary && next.summary.symbol_code);
+  if (!text) return null;
+  const rounded = Math.round(temp);
+  const degrees = rounded < 0 ? `\u2212${Math.abs(rounded)}` : String(rounded === 0 ? 0 : rounded);
+  return `Grimeton ${degrees}° · ${text}`;
+}
+
+function setupWeather(desktop) {
+  const node = document.querySelector("[data-weather]");
+  if (!node) return;
+  let busy = false;
+  let loadedAt = 0;
+
+  const clear = () => node.replaceChildren();
+
+  const show = (label) => {
+    if (!label) {
+      clear();
+      return;
+    }
+    const link = el("a", null, label);
+    link.href = WEATHER_YR_URL;
+    link.title = "Väder från MET Norway";
+    node.replaceChildren(link);
+  };
+
+  const update = async () => {
+    if (busy || !desktop.matches) return;
+    busy = true;
+    try {
+      const data = await loadWeatherData();
+      loadedAt = Date.now();
+      show(desktop.matches ? currentWeather(data, Date.now()) : null);
+    } catch {
+      loadedAt = 0;
+      clear();
+    } finally {
+      busy = false;
+    }
+  };
+
+  const refreshIfDue = () => {
+    if (document.visibilityState === "hidden") return;
+    if (Date.now() - loadedAt < WEATHER_MAX_AGE && node.childElementCount) return;
+    update();
+  };
+
+  clear();
+  update();
+  window.setInterval(refreshIfDue, WEATHER_MAX_AGE);
+  document.addEventListener("visibilitychange", refreshIfDue);
+  desktop.addEventListener("change", () => {
+    if (desktop.matches) update();
+    else clear();
+  });
+}
+
 function boot() {
   const desktop = window.matchMedia("(min-width: 801px)");
   setupToday();
+  try {
+    setupWeather(desktop);
+  } catch {
+    /* Vädret får aldrig påverka nyheterna. */
+  }
   setupMer(desktop);
   setupProgram();
   const panel = setupPanel(desktop);

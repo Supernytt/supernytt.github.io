@@ -104,10 +104,13 @@ a { color: inherit; }
   text-align: center;
 }
 
-.weather-tag {
-  color: var(--muted);
-  margin-left: 0.35rem;
+.weather a {
+  color: inherit;
+  text-decoration: none;
 }
+
+.weather a:hover,
+.weather a:focus-visible { text-decoration: underline; text-underline-offset: 0.18em; }
 
 .now {
   justify-self: end;
@@ -761,12 +764,6 @@ h1, h2, h3 { transition: color 120ms ease; }
 
 .footer-nav a { text-decoration: underline; text-underline-offset: 0.18em; }
 .footer-nav a:hover { color: var(--ink); }
-
-.footer-note {
-  margin: 1rem 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
 
 /* Mobile chrome */
 .bottom-nav,
