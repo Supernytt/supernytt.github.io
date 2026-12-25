@@ -122,6 +122,7 @@ function normalizeItem(raw) {
   if (typeof raw.quoteBy === "string" && raw.quoteBy.trim()) item.quoteBy = raw.quoteBy.trim();
   if (raw.emailSource === true) item.emailSource = true;
   if (raw.critical === true) item.critical = true;
+  if (raw.sectionOnly === true) item.sectionOnly = true;
   return item;
 }
 
@@ -142,7 +143,7 @@ function prepare(list) {
 }
 
 function homeNews(items) {
-  return items.filter((item) => !item.tip && item.section !== "Tips");
+  return items.filter((item) => !item.tip && item.section !== "Tips" && !item.sectionOnly);
 }
 
 function isJustNuItem(item) {
@@ -208,7 +209,8 @@ function selectPuffs(real, lead) {
   return homeNews(real).filter((item) => item.id !== lead.id).slice(0, HOME_DESKTOP_PUFFS);
 }
 
-function relatedItems(items, current) {
+function relatedItems(allItems, current) {
+  const items = allItems.filter((item) => !item.sectionOnly || item.section === current.section);
   const rest = items.filter((item) => item.id !== current.id);
   const same = rest.filter((item) => !item.example && item.section === current.section);
   const other = rest.filter((item) => !item.example && item.section !== current.section);
@@ -415,7 +417,7 @@ function renderSection(data) {
   const status = main.querySelector("[data-section-status]");
   const leadHost = main.querySelector("[data-section-lead]");
   const listHost = main.querySelector("[data-section-list]");
-  const inSection = (item) => (allNews ? !item.tip && item.section !== "Tips" : item.section === section);
+  const inSection = (item) => (allNews ? !item.tip && item.section !== "Tips" && !item.sectionOnly : item.section === section);
   const rows = [
     ...data.real.filter(inSection),
     ...data.examples.filter(inSection),
