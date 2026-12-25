@@ -146,8 +146,7 @@ function homeNews(items) {
 }
 
 function isJustNuItem(item) {
-  const tip = item.tags.some((tag) => tag.toLowerCase() === "tips") || item.emailSource === true;
-  return tip || item.critical === true;
+  return item.tip || item.critical === true;
 }
 
 function articleHref(id) {
