@@ -2,7 +2,7 @@
 
 Lokala nyheter för Grimeton och Hunnestad. Startsida, sektioner och artiklar läses från `data/news.json`. Utseendet är fast.
 
-Sidorna ligger i roten och publiceras med GitHub Pages: <https://argiterad.github.io/hunnestad-grimeton-nyheter/>
+Sidorna ligger i roten och publiceras med GitHub Pages: <https://supernytt.github.io/>
 
 `data/news.json` driver ledare, puffar, sektionslistor och artikelsidan (`artikel.html?id=...`). På stor skärm öppnas samma notis i panelen.
 
