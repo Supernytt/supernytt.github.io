@@ -205,8 +205,22 @@ function byline(item) {
   return `${item.source} · ${formatMedium(item.publishedAt)} · ${formatClock(item.publishedAt)}`;
 }
 
-function selectPuffs(real, lead) {
-  return homeNews(real).filter((item) => item.id !== lead.id).slice(0, HOME_DESKTOP_PUFFS);
+function calendarDay(date) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function isCurrentJustNu(item) {
+  const days = (Date.parse(calendarDay(new Date())) - Date.parse(calendarDay(new Date(item.publishedAt)))) / 86400000;
+  return days === 0 || days === 1;
+}
+
+function secondaryHomeNews(home, lead, justNu) {
+  return home.filter((item) => (!lead || item.id !== lead.id) && (!justNu || item.id !== justNu.id));
 }
 
 function relatedItems(allItems, current) {
@@ -337,12 +351,19 @@ function renderPuff(item) {
 
 function renderHome(data) {
   const home = homeNews(data.real);
-  const lead = home[0] || data.examples[0] || data.items[0];
-  const justNu = [...data.real, ...data.examples].filter(isJustNuItem).sort(byDateDesc)[0] || null;
-  if (!lead) return;
+  const lead = home.find((item) => !isJustNuItem(item))
+    || (home.length ? null : data.examples.find((item) => !isJustNuItem(item)))
+    || null;
+  const latestJustNu = [...data.real, ...data.examples].filter(isJustNuItem).sort(byDateDesc)[0] || null;
+  const justNu = latestJustNu && isCurrentJustNu(latestJustNu) ? latestJustNu : null;
+  const otherNews = secondaryHomeNews(home, lead, justNu);
 
   const leadHost = document.querySelector("[data-lead]");
-  if (leadHost) {
+  if (leadHost && !lead) {
+    leadHost.replaceChildren();
+    leadHost.hidden = true;
+  } else if (leadHost) {
+    leadHost.hidden = false;
     leadHost.replaceChildren();
     const link = document.createElement("a");
     link.className = "lead-link js-artikel";
@@ -371,7 +392,7 @@ function renderHome(data) {
 
   const puffHost = document.querySelector("[data-puffs]");
   if (puffHost) {
-    const puffs = home.length ? selectPuffs(data.real, lead) : [];
+    const puffs = otherNews.slice(0, HOME_DESKTOP_PUFFS);
     puffHost.replaceChildren(...puffs.map((item) => renderPuff(item)));
     puffHost.hidden = puffHost.childElementCount === 0;
   }
@@ -379,8 +400,8 @@ function renderHome(data) {
   const listHost = document.querySelector("[data-news-list]");
   if (listHost) {
     const rows = home.length
-      ? [...home.filter((item) => item.id !== lead.id), ...data.examples]
-      : data.examples.filter((item) => item.id !== lead.id);
+      ? [...otherNews, ...data.examples]
+      : data.examples.filter((item) => (!lead || item.id !== lead.id) && (!justNu || item.id !== justNu.id));
     listHost.replaceChildren(...rows.slice(0, HOME_MOBILE_ROWS).map((item) => {
       const li = document.createElement("li");
       const time = document.createElement("time");
@@ -1011,7 +1032,21 @@ function boot() {
   if (!needsNews) return;
   ensureNews().then((data) => {
     markFallback(data);
-    if (document.querySelector("[data-lead]")) renderHome(data);
+    if (document.querySelector("[data-lead]")) {
+      renderHome(data);
+      let renderedDay = calendarDay(new Date());
+      const refreshHomeIfNewDay = () => {
+        const today = calendarDay(new Date());
+        if (today === renderedDay) return;
+        renderedDay = today;
+        setupToday();
+        renderHome(data);
+        panel.syncPopup();
+      };
+      window.setInterval(refreshHomeIfNewDay, 60000);
+      document.addEventListener("visibilitychange", refreshHomeIfNewDay);
+      window.addEventListener("pageshow", refreshHomeIfNewDay);
+    }
     if (document.querySelector("[data-section]")) renderSection(data);
     if (document.querySelector('[data-page="artikel"]')) renderArticlePage(data);
     panel.syncPopup();
