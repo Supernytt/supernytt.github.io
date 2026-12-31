@@ -518,6 +518,50 @@
     "note": "Öppen vuxen-barngrupp med pyssel, lek och sång på fredagar. Ingen anmälan krävs."
   },
   {
+    "id": "grimeton-ik-tofta-gif-2027-02-07",
+    "title": "Grimetons IK – Tofta GIF",
+    "date": "2027-02-07",
+    "time": "12.00–14.00",
+    "section": "sport",
+    "place": "Ankarvallen A, Varberg",
+    "organizer": "Grimeton IK",
+    "url": "https://www.grimetonik.se",
+    "note": "Herrlagets första match för året enligt klubbens matchkalender. Grimeton är hemmalag men matchen spelas på Ankarvallen A i Varberg, inte på Grimtunet. Kalendern anger inte om det är en träningsmatch eller en cupmatch."
+  },
+  {
+    "id": "himledalens-ridklubb-arsmote-2027-02-07",
+    "title": "Himledalens Ridklubbs årsmöte",
+    "date": "2027-02-07",
+    "time": "17.00",
+    "section": "sport",
+    "place": "Rolfstorp (hemma hos en medlem, adress på klubbens sida)",
+    "organizer": "Himledalens Ridklubb",
+    "url": "https://himledalensridklubb.se/nyheter",
+    "note": "Anmälan senast 31 januari enligt klubbens sida. Klubben påminner om att skicka in nomineringar."
+  },
+  {
+    "id": "hunnestads-hembygdsforening-arsmote-2027-03-01",
+    "title": "Årsmöte i Hunnestads hembygdsförening",
+    "date": "2027-03-01",
+    "time": "19.00",
+    "section": "kultur",
+    "place": "Huneborg, Hunnestad",
+    "organizer": "Hunnestads hembygdsförening",
+    "url": "https://hunnestad.nu/",
+    "note": "Föreningens första stora sammankomst efter jubileumsåret 2026, då den firade 55 år."
+  },
+  {
+    "id": "grimeton-ik-hyltebruks-if-2027-03-06",
+    "title": "Grimetons IK – Hyltebruks IF",
+    "date": "2027-03-06",
+    "time": "14.00–16.00",
+    "section": "sport",
+    "place": "Ankarvallen A, Varberg",
+    "organizer": "Grimeton IK",
+    "url": "https://www.grimetonik.se",
+    "note": "Grimeton är hemmalag men matchen spelas på Ankarvallen A i Varberg. Typ av match anges inte."
+  },
+  {
     "id": "slowbugg-jonas-rebecca-grimeton-2027-04-03",
     "title": "Slowbugg med Jonas och Rebecca",
     "date": "2027-04-03",
